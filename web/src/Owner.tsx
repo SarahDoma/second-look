@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { formatXlm, parseXlm } from "./amount";
-import {
-  getWalletBalance,
-  GUARDIAN_NOTICE,
-  isTrusted,
-  submit,
-  type Pending,
-  type Vault,
-} from "./chain";
+import { getWalletBalance, GUARDIAN_NOTICE, isTrusted, submit, type Pending, type Vault } from "./chain";
 import { Avatar, Icon } from "./art";
 import { isAddress, loadDemo, loadNames, saveDemo, saveName, type DemoStep } from "./store";
 import { WAITS } from "./Start";
@@ -50,7 +43,10 @@ export function Owner({ account, state }: { account: Keypair; state: VaultState 
   const version = `${vault.balance}|${pending.map((p) => p.id).join()}|${task.notice?.hash}`;
   useEffect(() => {
     let stale = false;
-    void getWalletBalance(owner).then((b) => !stale && setWallet(b), () => {});
+    void getWalletBalance(owner).then(
+      (b) => !stale && setWallet(b),
+      () => {},
+    );
     void Promise.all(Object.keys(names).map(async (a) => [a, await isTrusted(owner, a)] as const)).then(
       (entries) => !stale && setTrust(Object.fromEntries(entries)),
       () => {},
@@ -116,7 +112,11 @@ export function Owner({ account, state }: { account: Keypair; state: VaultState 
         <ul className="plain facts">
           <li>
             <Icon name="shield" />
-            {vault.guardian ? <span>{names[vault.guardian] ?? "Your guardian"} is looking out for you</span> : <span>No guardian yet</span>}
+            {vault.guardian ? (
+              <span>{names[vault.guardian] ?? "Your guardian"} is looking out for you</span>
+            ) : (
+              <span>No guardian yet</span>
+            )}
           </li>
           <li>
             <Icon name="clock" />
@@ -147,14 +147,26 @@ export function Owner({ account, state }: { account: Keypair; state: VaultState 
           ) : (
             <ul className="plain">
               {pending.map((item) => (
-                <WaitingItem key={String(item.id)} item={item} now={now} names={names} wait={totalWait(item, wait)}>
+                <WaitingItem
+                  key={String(item.id)}
+                  item={item}
+                  now={now}
+                  names={names}
+                  wait={totalWait(item, wait)}
+                >
                   {(ready) => (
                     <>
                       <button
                         className="stop"
                         disabled={task.busy !== null}
                         onClick={() =>
-                          settle(item.id, "stop", item.action.tag === "Pay" ? "Stopped. The money is back in your vault." : "Stopped.")
+                          settle(
+                            item.id,
+                            "stop",
+                            item.action.tag === "Pay"
+                              ? "Stopped. The money is back in your vault."
+                              : "Stopped.",
+                          )
                         }
                       >
                         {task.busy === `stop${item.id}` ? "Stopping…" : "Stop"}
@@ -162,9 +174,19 @@ export function Owner({ account, state }: { account: Keypair; state: VaultState 
                       {ready && (
                         <button
                           disabled={task.busy !== null}
-                          onClick={() => settle(item.id, "finish", item.action.tag === "Pay" ? "Payment sent." : "Change made.")}
+                          onClick={() =>
+                            settle(
+                              item.id,
+                              "finish",
+                              item.action.tag === "Pay" ? "Payment sent." : "Change made.",
+                            )
+                          }
                         >
-                          {task.busy === `finish${item.id}` ? "Finishing…" : item.action.tag === "Pay" ? "Send now" : "Make the change"}
+                          {task.busy === `finish${item.id}`
+                            ? "Finishing…"
+                            : item.action.tag === "Pay"
+                              ? "Send now"
+                              : "Make the change"}
                         </button>
                       )}
                     </>
@@ -198,7 +220,15 @@ const DEMO_STEPS: [DemoStep, string][] = [
   ["stopped", "Stop that payment, as Sam the guardian would."],
 ];
 
-function DemoGuide({ done, guardianLink, hide }: { done: DemoStep[]; guardianLink: string; hide: () => void }) {
+function DemoGuide({
+  done,
+  guardianLink,
+  hide,
+}: {
+  done: DemoStep[];
+  guardianLink: string;
+  hide: () => void;
+}) {
   const next = DEMO_STEPS.find(([step]) => !done.includes(step))?.[0];
   return (
     <section className="band guide">
@@ -233,7 +263,15 @@ function DemoGuide({ done, guardianLink, hide }: { done: DemoStep[]; guardianLin
   );
 }
 
-function PayForm({ account, vault, names, trust, task, rename, finishStep }: PartProps & { finishStep: (step: DemoStep) => void }) {
+function PayForm({
+  account,
+  vault,
+  names,
+  trust,
+  task,
+  rename,
+  finishStep,
+}: PartProps & { finishStep: (step: DemoStep) => void }) {
   const owner = account.publicKey();
   const people = Object.keys(names).filter((a) => a !== vault.guardian || trust[a]);
   const [choice, setChoice] = useState(people[0] ?? NEW);
@@ -249,7 +287,8 @@ function PayForm({ account, vault, names, trust, task, rename, finishStep }: Par
   async function pay(event: FormEvent) {
     event.preventDefault();
     const stroops = parseXlm(amount);
-    if (!isAddress(to)) return setProblem("That address isn't right. It starts with G and has 56 characters.");
+    if (!isAddress(to))
+      return setProblem("That address isn't right. It starts with G and has 56 characters.");
     if (!stroops) return setProblem("Enter an amount greater than zero, such as 25 or 12.50.");
     if (stroops > vault.balance) return setProblem(`Your vault only has ${formatXlm(vault.balance)} XLM.`);
     setProblem(null);
@@ -282,7 +321,13 @@ function PayForm({ account, vault, names, trust, task, rename, finishStep }: Par
         <div className="people">
           {people.map((a) => (
             <label key={a} className="person">
-              <input type="radio" name="to" value={a} checked={selected === a} onChange={() => setChoice(a)} />
+              <input
+                type="radio"
+                name="to"
+                value={a}
+                checked={selected === a}
+                onChange={() => setChoice(a)}
+              />
               <Avatar name={names[a]} trusted={trust[a]} />
               <span>
                 {names[a]}
@@ -291,7 +336,13 @@ function PayForm({ account, vault, names, trust, task, rename, finishStep }: Par
             </label>
           ))}
           <label className="person">
-            <input type="radio" name="to" value={NEW} checked={selected === NEW} onChange={() => setChoice(NEW)} />
+            <input
+              type="radio"
+              name="to"
+              value={NEW}
+              checked={selected === NEW}
+              onChange={() => setChoice(NEW)}
+            />
             <span className="avatar add" aria-hidden="true">
               <Icon name="plus" />
             </span>
@@ -342,7 +393,13 @@ function PayForm({ account, vault, names, trust, task, rename, finishStep }: Par
         </p>
       )}
       <button className="primary big" disabled={task.busy !== null}>
-        {task.busy === "pay" ? "Sending to Stellar…" : instant ? "Pay now" : trust[to] === false ? `Pay after ${wait}` : "Pay"}
+        {task.busy === "pay"
+          ? "Sending to Stellar…"
+          : instant
+            ? "Pay now"
+            : trust[to] === false
+              ? `Pay after ${wait}`
+              : "Pay"}
       </button>
     </form>
   );
@@ -365,7 +422,8 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
     const amount = parseXlm(topUp);
     if (!amount) return setProblem("Enter an amount to add, such as 100.");
     // Stellar accounts must keep a small reserve, and fees come out of this too.
-    if (wallet !== undefined && amount > wallet - 20_000_000n) return setProblem("Leave at least 2 XLM in your wallet.");
+    if (wallet !== undefined && amount > wallet - 20_000_000n)
+      return setProblem("Leave at least 2 XLM in your wallet.");
     setProblem(null);
     if (
       await task.run(
@@ -380,7 +438,8 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
   async function addContact(event: FormEvent) {
     event.preventDefault();
     const address = contact.trim();
-    if (!isAddress(address)) return setProblem("That contact address isn't right. It starts with G and has 56 characters.");
+    if (!isAddress(address))
+      return setProblem("That contact address isn't right. It starts with G and has 56 characters.");
     setProblem(null);
     if (
       await task.run(
@@ -396,13 +455,15 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
   }
 
   async function changeGuardian(next?: string) {
-    if (next !== undefined && !isAddress(next)) return setProblem("That guardian address isn't right. It starts with G and has 56 characters.");
+    if (next !== undefined && !isAddress(next))
+      return setProblem("That guardian address isn't right. It starts with G and has 56 characters.");
     setProblem(null);
     if (
       await task.run(
         "guardian",
         () => submit(account, (c) => c.set_guardian({ owner, guardian: next })),
-        (id) => (id == null ? "Your guardian is set." : `This change will wait ${notice}. Your guardian can see it.`),
+        (id) =>
+          id == null ? "Your guardian is set." : `This change will wait ${notice}. Your guardian can see it.`,
       )
     ) {
       if (next && !names[next]) rename(next, "Guardian");
@@ -419,127 +480,177 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
         </p>
       )}
       <div className="cards">
-      <div className="card">
-        <div>
-          <h3>
-            <Icon name="shield" /> Guardian
-          </h3>
-          <p>{vault.guardian ? <Address value={vault.guardian} names={names} /> : "You don't have a guardian."}</p>
+        <div className="card">
+          <div>
+            <h3>
+              <Icon name="shield" /> Guardian
+            </h3>
+            <p>
+              {vault.guardian ? (
+                <Address value={vault.guardian} names={names} />
+              ) : (
+                "You don't have a guardian."
+              )}
+            </p>
+          </div>
+          <div>
+            {vault.guardian && (
+              <div className="actions">
+                <CopyButton text={guardLink}>Copy guardian's link</CopyButton>
+                <a className="button" href={`#/guard/${owner}`} target="_blank" rel="noreferrer">
+                  Open guardian's view
+                </a>
+              </div>
+            )}
+            <details open={!vault.guardian}>
+              <summary>{vault.guardian ? "Change or remove guardian" : "Add a guardian"}</summary>
+              {vault.guardian && <p>This takes {notice}. Your guardian will see it but can't stop it.</p>}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void changeGuardian(guardian.trim());
+                }}
+              >
+                <label htmlFor="new-guardian">New guardian's address</label>
+                <input
+                  id="new-guardian"
+                  value={guardian}
+                  onChange={(e) => setGuardian(e.target.value)}
+                  placeholder="G…"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <div className="actions">
+                  <button disabled={task.busy !== null}>
+                    {vault.guardian ? "Change guardian" : "Add guardian"}
+                  </button>
+                  {vault.guardian && (
+                    <button
+                      type="button"
+                      className="quiet"
+                      disabled={task.busy !== null}
+                      onClick={() => changeGuardian()}
+                    >
+                      Remove guardian
+                    </button>
+                  )}
+                </div>
+              </form>
+            </details>
+          </div>
         </div>
-        <div>
-          {vault.guardian && (
-            <div className="actions">
-              <CopyButton text={guardLink}>Copy guardian's link</CopyButton>
-              <a className="button" href={`#/guard/${owner}`} target="_blank" rel="noreferrer">
-                Open guardian's view
-              </a>
-            </div>
-          )}
-          <details open={!vault.guardian}>
-            <summary>{vault.guardian ? "Change or remove guardian" : "Add a guardian"}</summary>
-            {vault.guardian && <p>This takes {notice}. Your guardian will see it but can't stop it.</p>}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void changeGuardian(guardian.trim());
+        <div className="card">
+          <div>
+            <h3>
+              <Icon name="clock" /> Wait for new payments
+            </h3>
+            <p>Longer applies straight away. Shorter has to wait {formatWait(wait)} first.</p>
+          </div>
+          <div>
+            <label htmlFor="wait">Waiting time</label>
+            <select
+              id="wait"
+              value={wait}
+              disabled={task.busy !== null}
+              onChange={(e) => {
+                const delay = Number(e.target.value);
+                void task.run(
+                  "delay",
+                  () => submit(account, (c) => c.set_delay({ owner, delay: BigInt(delay) })),
+                  (id) =>
+                    id == null
+                      ? `New payments now wait ${formatWait(delay)}.`
+                      : `Shortening the wait takes ${formatWait(wait)}. You or your guardian can stop it.`,
+                );
               }}
             >
-              <label htmlFor="new-guardian">New guardian's address</label>
-              <input id="new-guardian" value={guardian} onChange={(e) => setGuardian(e.target.value)} placeholder="G…" autoComplete="off" spellCheck={false} />
-              <div className="actions">
-                <button disabled={task.busy !== null}>{vault.guardian ? "Change guardian" : "Add guardian"}</button>
-                {vault.guardian && (
-                  <button type="button" className="quiet" disabled={task.busy !== null} onClick={() => changeGuardian()}>
-                    Remove guardian
+              {[...new Set([...WAITS, wait])]
+                .sort((a, b) => a - b)
+                .map((s) => (
+                  <option key={s} value={s}>
+                    {formatWait(s)}
+                  </option>
+                ))}
+            </select>
+          </div>
+        </div>
+        <div className="card">
+          <div>
+            <h3>
+              <Icon name="people" /> Trusted contacts
+            </h3>
+            <p>They're paid with no wait, so only add people you know.</p>
+          </div>
+          <div>
+            <ul className="plain">
+              {trusted.map((a) => (
+                <li key={a} className="contact">
+                  <Address value={a} names={names} />
+                  <button
+                    className="quiet"
+                    disabled={task.busy !== null}
+                    onClick={() =>
+                      task.run(
+                        `untrust${a}`,
+                        () => submit(account, (c) => c.untrust({ owner, contact: a })),
+                        `${names[a]} is no longer trusted.`,
+                      )
+                    }
+                  >
+                    {task.busy === `untrust${a}` ? "Removing…" : "Stop trusting"}
                   </button>
-                )}
-              </div>
-            </form>
-          </details>
+                </li>
+              ))}
+            </ul>
+            <details>
+              <summary>Add a trusted contact</summary>
+              <form onSubmit={addContact}>
+                <label htmlFor="contact">Their Stellar address</label>
+                <input
+                  id="contact"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  placeholder="G…"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                <label htmlFor="contact-name">What you call them</label>
+                <input
+                  id="contact-name"
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  autoComplete="off"
+                />
+                <button disabled={task.busy !== null}>Add after {formatWait(wait)}</button>
+              </form>
+            </details>
+          </div>
         </div>
-      </div>
-      <div className="card">
-        <div>
-          <h3>
-            <Icon name="clock" /> Wait for new payments
-          </h3>
-          <p>Longer applies straight away. Shorter has to wait {formatWait(wait)} first.</p>
+        <div className="card">
+          <div>
+            <h3>
+              <Icon name="vault" /> Add money
+            </h3>
+            <p>
+              {wallet === undefined
+                ? "Checking your wallet…"
+                : `Your wallet has ${formatXlm(wallet)} XLM outside the vault.`}
+            </p>
+          </div>
+          <form onSubmit={addMoney}>
+            <label htmlFor="top-up">Amount in XLM</label>
+            <input
+              id="top-up"
+              inputMode="decimal"
+              value={topUp}
+              onChange={(e) => setTopUp(e.target.value)}
+              autoComplete="off"
+            />
+            <button disabled={task.busy !== null}>
+              {task.busy === "deposit" ? "Adding…" : "Add to vault"}
+            </button>
+          </form>
         </div>
-        <div>
-          <label htmlFor="wait">Waiting time</label>
-          <select
-            id="wait"
-            value={wait}
-            disabled={task.busy !== null}
-            onChange={(e) => {
-              const delay = Number(e.target.value);
-              void task.run(
-                "delay",
-                () => submit(account, (c) => c.set_delay({ owner, delay: BigInt(delay) })),
-                (id) =>
-                  id == null
-                    ? `New payments now wait ${formatWait(delay)}.`
-                    : `Shortening the wait takes ${formatWait(wait)}. You or your guardian can stop it.`,
-              );
-            }}
-          >
-            {[...new Set([...WAITS, wait])].sort((a, b) => a - b).map((s) => (
-              <option key={s} value={s}>
-                {formatWait(s)}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <div className="card">
-        <div>
-          <h3>
-            <Icon name="people" /> Trusted contacts
-          </h3>
-          <p>They're paid with no wait, so only add people you know.</p>
-        </div>
-        <div>
-          <ul className="plain">
-            {trusted.map((a) => (
-              <li key={a} className="contact">
-                <Address value={a} names={names} />
-                <button
-                  className="quiet"
-                  disabled={task.busy !== null}
-                  onClick={() =>
-                    task.run(`untrust${a}`, () => submit(account, (c) => c.untrust({ owner, contact: a })), `${names[a]} is no longer trusted.`)
-                  }
-                >
-                  {task.busy === `untrust${a}` ? "Removing…" : "Stop trusting"}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <details>
-            <summary>Add a trusted contact</summary>
-            <form onSubmit={addContact}>
-              <label htmlFor="contact">Their Stellar address</label>
-              <input id="contact" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="G…" autoComplete="off" spellCheck={false} />
-              <label htmlFor="contact-name">What you call them</label>
-              <input id="contact-name" value={contactName} onChange={(e) => setContactName(e.target.value)} autoComplete="off" />
-              <button disabled={task.busy !== null}>Add after {formatWait(wait)}</button>
-            </form>
-          </details>
-        </div>
-      </div>
-      <div className="card">
-        <div>
-          <h3>
-            <Icon name="vault" /> Add money
-          </h3>
-          <p>{wallet === undefined ? "Checking your wallet…" : `Your wallet has ${formatXlm(wallet)} XLM outside the vault.`}</p>
-        </div>
-        <form onSubmit={addMoney}>
-          <label htmlFor="top-up">Amount in XLM</label>
-          <input id="top-up" inputMode="decimal" value={topUp} onChange={(e) => setTopUp(e.target.value)} autoComplete="off" />
-          <button disabled={task.busy !== null}>{task.busy === "deposit" ? "Adding…" : "Add to vault"}</button>
-        </form>
-      </div>
       </div>
     </section>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { formatXlm } from "./amount";
 import { fund, submit } from "./chain";
+import { StopArt, StopButton } from "./art";
 import { createAccount, loadAccount, short } from "./store";
 import { totalWait } from "./Owner";
 import { Address, CopyButton, formatWait, NoticeBar, useNow, useTask, useVault, WaitingItem } from "./ui";
@@ -28,34 +29,37 @@ export function GuardianInvite() {
 
   const link = account && `${location.origin}${location.pathname}#/start/${account.publicKey()}`;
   return (
-    <section className="band field invite">
-      <h1>Look out for someone</h1>
-      <p className="lead">
-        As a guardian, you can stop a payment while it's waiting. You can never take or move the money.
-      </p>
-      {link ? (
-        <>
-          <p>
-            Send this link to the person you're protecting. Once they open their vault, they'll send you a
-            link back to watch it.
-          </p>
-          <p className="address key">{account.publicKey()}</p>
-          <div className="actions">
-            <CopyButton primary text={link}>
-              Copy invite link
-            </CopyButton>
-          </div>
-        </>
-      ) : (
-        <button className="primary big" disabled={busy} onClick={create}>
-          {busy ? "Setting up…" : "Become a guardian"}
-        </button>
-      )}
-      {error && (
-        <p className="notice bad" role="alert">
-          {error}
+    <section className="band field guard">
+      <div>
+        <h1>Look out for someone</h1>
+        <p className="lead">
+          As a guardian, you can stop a payment while it's waiting. You can never take or move the money.
         </p>
-      )}
+        {link ? (
+          <>
+            <p>
+              Send this link to the person you're protecting. Once they open their vault, they'll send you a
+              link back to watch it.
+            </p>
+            <p className="address key">{account.publicKey()}</p>
+            <div className="actions">
+              <CopyButton primary text={link}>
+                Copy invite link
+              </CopyButton>
+            </div>
+          </>
+        ) : (
+          <button className="primary big" disabled={busy} onClick={create}>
+            {busy ? "Setting up…" : "Become a guardian"}
+          </button>
+        )}
+        {error && (
+          <p className="notice bad" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+      <StopArt covered />
     </section>
   );
 }
@@ -93,16 +97,25 @@ export function Guardian({ owner }: { owner: string }) {
 
   return (
     <>
-      <section className={count > 0 ? "band field guard alert" : "band field guard"}>
-        <h1>{count === 0 ? "All clear" : count === 1 ? "This needs a second look" : `${count} things need a second look`}</h1>
-        <p>
-          {count === 0
-            ? "Nothing is waiting. This page checks every few seconds while it's open."
-            : "Call them before you decide. Ask who it's for, and whether someone is rushing them."}
-        </p>
-        {alerts.canAsk && <button onClick={alerts.ask}>Turn on alerts</button>}
-      </section>
       <NoticeBar notice={task.notice} dismiss={task.dismiss} />
+      <section className={count > 0 ? "band field guard alert" : "band field guard"}>
+        <div>
+          <h1>
+            {count === 0
+              ? "All clear"
+              : count === 1
+                ? "This needs a second look"
+                : `${count} things need a second look`}
+          </h1>
+          <p>
+            {count === 0
+              ? "Nothing is waiting. This page checks every few seconds while it's open."
+              : "Call them before you decide. Ask who it's for, and whether someone is rushing them."}
+          </p>
+          {alerts.canAsk && <button onClick={alerts.ask}>Turn on alerts</button>}
+        </div>
+        {count === 0 && <StopArt covered />}
+      </section>
       {offline && (
         <p className="band" role="alert">
           Couldn't reach the Stellar network, so this may be out of date. Trying again…
@@ -114,7 +127,7 @@ export function Guardian({ owner }: { owner: string }) {
         </p>
       )}
       {count > 0 && (
-        <ul className="band plain guard-list">
+        <ul className="band field plain guard-list">
           {pending.map((item) => (
             <WaitingItem key={String(item.id)} item={item} now={now} wait={totalWait(item, wait)}>
               {(ready) =>
@@ -125,19 +138,27 @@ export function Guardian({ owner }: { owner: string }) {
                 ) : (
                   isGuardian && (
                     <>
-                      <button
-                        className="stop big"
+                      <StopButton
+                        label={
+                          task.busy === `stop${item.id}`
+                            ? "Stopping…"
+                            : item.action.tag === "Pay"
+                              ? "Stop this payment"
+                              : "Stop this change"
+                        }
+                        pressed={task.busy === `stop${item.id}`}
                         disabled={task.busy !== null}
-                        onClick={() =>
+                        onPress={() =>
                           task.run(
                             `stop${item.id}`,
-                            () => submit(account, (c) => c.cancel({ caller: account.publicKey(), id: item.id })),
-                            item.action.tag === "Pay" ? "Stopped. The money is back in their vault." : "Stopped. Nothing has changed.",
+                            () =>
+                              submit(account, (c) => c.cancel({ caller: account.publicKey(), id: item.id })),
+                            item.action.tag === "Pay"
+                              ? "Stopped. The money is back in their vault."
+                              : "Stopped. Nothing has changed.",
                           )
                         }
-                      >
-                        {task.busy === `stop${item.id}` ? "Stopping…" : item.action.tag === "Pay" ? "Stop this payment" : "Stop this change"}
-                      </button>
+                      />
                       {ready && <p>The wait is over, so this could go through at any moment.</p>}
                     </>
                   )

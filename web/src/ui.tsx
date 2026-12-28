@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { formatXlm } from "./amount";
-import {
-  EXPLORER_URL,
-  getSnapshot,
-  type Action,
-  type Pending,
-  type Receipt,
-  type Vault,
-} from "./chain";
+import { EXPLORER_URL, getSnapshot, type Action, type Pending, type Receipt, type Vault } from "./chain";
 import { Avatar, Icon, Track } from "./art";
 import { short } from "./store";
 
@@ -158,7 +151,15 @@ export function Address({ value, names }: { value: string; names?: Record<string
   );
 }
 
-export function CopyButton({ text, primary, children }: { text: string; primary?: boolean; children: ReactNode }) {
+export function CopyButton({
+  text,
+  primary,
+  children,
+}: {
+  text: string;
+  primary?: boolean;
+  children: ReactNode;
+}) {
   const [copied, setCopied] = useState(false);
   return (
     <button

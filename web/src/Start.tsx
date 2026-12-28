@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Keypair } from "@stellar/stellar-sdk";
 import { parseXlm } from "./amount";
 import { fund, submit } from "./chain";
-import { Lanes } from "./art";
+import { Phones, StopButton } from "./art";
 import { createAccount, isAddress, loadAccount, saveDemo, saveName } from "./store";
 import { formatWait } from "./ui";
 
@@ -89,23 +89,27 @@ export function Start({ invitedBy, onOpened }: { invitedBy: string; onOpened: ()
   return (
     <>
       <section className="band field hero">
-        <div>
-          <h1>Give your savings a second look</h1>
-          <p className="lead">
-            People you trust get paid straight away. Anyone new has to wait, and while they do, you or
-            your guardian can stop the payment.
-          </p>
-          <div className="actions">
-            <button className="primary big" disabled={step !== null} onClick={() => attempt(() => createDemo(setStep))}>
-              {step ? `${step}…` : "Try a demo vault"}
-            </button>
-          </div>
-          <p>Free test money, no wallet needed. Takes under a minute.</p>
-          {!invitedBy && alert}
-        </div>
-        <Lanes />
+        <h1>Savings with a stop button</h1>
+        <p className="lead">
+          New payments wait. If one looks like a scam, you or someone you trust can stop it before the money
+          leaves.
+        </p>
+        <button
+          className="primary big"
+          disabled={step !== null}
+          onClick={() => attempt(() => createDemo(setStep))}
+        >
+          {step ? `${step}…` : "Try a demo vault"}
+        </button>
+        <p>Free test money, no wallet needed. Takes under a minute.</p>
+        {!invitedBy && alert}
+        <PressMe />
       </section>
-      <div className="band pair">
+      <section className="band">
+        <h2>One payment, two people looking</h2>
+        <Phones />
+      </section>
+      <div className="band pair tinted">
         <form className="card" onSubmit={open}>
           <h2>Open your own vault</h2>
           {invitedBy && <p>Your guardian sent you this link, so their address is already filled in.</p>}
@@ -146,5 +150,29 @@ export function Start({ invitedBy, onOpened }: { invitedBy: string; onOpened: ()
         </section>
       </div>
     </>
+  );
+}
+
+/** A button to play with. Nothing here touches the network. */
+function PressMe() {
+  const [stopped, setStopped] = useState(false);
+  return (
+    <div className="press-me">
+      <div className="slip">
+        <small>Waiting to leave</small>
+        <strong>{stopped ? "Nothing" : "3,000 XLM"}</strong>
+        <small>{stopped ? "You're all clear" : "to “Bank security team”"}</small>
+      </div>
+      <StopButton
+        label={stopped ? "Stopped. Press to start again" : "Go on, press it"}
+        pressed={stopped}
+        onPress={() => setStopped(!stopped)}
+      />
+      <div className="slip" aria-live="polite">
+        <small>In your vault</small>
+        <strong>{stopped ? "4,900 XLM" : "1,900 XLM"}</strong>
+        <small>{stopped ? "The 3,000 is back" : "3,000 less than before"}</small>
+      </div>
+    </div>
   );
 }

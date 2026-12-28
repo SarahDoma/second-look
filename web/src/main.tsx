@@ -25,7 +25,15 @@ function useRoute(): [string, string] {
   return route;
 }
 
-function Home({ account, invitedBy, onOpened }: { account: Keypair; invitedBy: string; onOpened: () => void }) {
+function Home({
+  account,
+  invitedBy,
+  onOpened,
+}: {
+  account: Keypair;
+  invitedBy: string;
+  onOpened: () => void;
+}) {
   const state = useVault(account.publicKey());
   const { vault, offline } = state;
   if (vault === undefined) {
@@ -86,7 +94,12 @@ function App() {
           <button
             className="quiet"
             onClick={() => {
-              if (!confirm("Forget this vault? This browser holds the only key to it, so you won't be able to open it again.")) return;
+              if (
+                !confirm(
+                  "Forget this vault? This browser holds the only key to it, so you won't be able to open it again.",
+                )
+              )
+                return;
               clearVault();
               setAccount(null);
             }}

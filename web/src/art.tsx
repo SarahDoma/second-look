@@ -1,13 +1,13 @@
 // Drawings and icons.
 import type { ReactNode } from "react";
 
-/** Two overlapping lenses: a look, and a second one. */
+/** The stop button, small enough for the header. */
 export function Logo() {
   return (
-    <svg className="logo" viewBox="0 0 48 32" aria-hidden="true">
-      <circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" strokeWidth="5" />
-      <circle cx="32" cy="16" r="15" fill="currentColor" />
-      <circle cx="36" cy="12" r="4.5" className="logo-glint" />
+    <svg className="logo" viewBox="0 0 46 36" aria-hidden="true">
+      <path d="M1 24c0-5 10-9 22-9s22 4 22 9v3c0 5-10 9-22 9S1 32 1 27z" className="art-base" />
+      <path d="M7 11v12c0 4 7 7 16 7s16-3 16-7V11z" fill="#a81512" />
+      <ellipse cx="23" cy="11" rx="16" ry="8.5" fill="#f23b2d" />
     </svg>
   );
 }
@@ -75,89 +75,121 @@ export function Track({ progress, end }: { progress: number; end: ReactNode }) {
   );
 }
 
-/** The whole idea in one picture: one lane runs straight through, the other has a gate. */
-export function Lanes() {
+/** The big red button. `covered` puts a clear lid over it, for when there's nothing to stop. */
+export function StopArt({ covered = false }: { covered?: boolean }) {
   return (
-    <svg
-      className="lanes"
-      viewBox="0 0 600 430"
-      role="img"
-      aria-label="Money leaves a safe on two paths. The path to a trusted friend is clear. The path to a stranger is blocked by a gate, next to a guardian."
-    >
-      <g className="lane">
-        <path d="M180 180C280 180 300 84 470 84" />
-        <path d="M180 262C280 262 300 340 470 340" />
-      </g>
-
-      <g className="safe">
-        <path d="M44 316v22M166 316v22" stroke="#16130a" strokeWidth="22" strokeLinecap="round" />
-        <rect x="14" y="126" width="182" height="196" rx="28" fill="#16130a" />
-        <path d="M168 126a28 28 0 0128 28v140a28 28 0 01-28 28z" fill="#000" />
-        <rect x="34" y="146" width="142" height="156" rx="16" fill="none" stroke="#57503a" strokeWidth="5" />
-        <circle cx="105" cy="224" r="42" fill="#fff" />
-        <circle cx="105" cy="224" r="42" fill="none" stroke="#d8d3c3" strokeWidth="7" />
-        <path d="M105 198v52M82.5 211l45 26M82.5 237l45-26" stroke="#16130a" strokeWidth="8" strokeLinecap="round" />
-        <circle cx="105" cy="224" r="10" fill="#16130a" />
-      </g>
-
-      <clipPath id="friend">
-        <circle cx="520" cy="84" r="56" />
-      </clipPath>
-      <g clipPath="url(#friend)">
-        <circle cx="520" cy="84" r="56" fill="#fff" />
-        <path d="M486 92c-8-46 14-60 34-60s42 14 34 60c-2 16-66 16-68 0z" fill="#3a2015" />
-        <path d="M468 150c2-34 24-42 52-42s50 8 52 42z" fill="#0c7a4a" />
-        <path d="M509 92h22v20c-4 8-18 8-22 0z" fill="#a9653f" />
-        <ellipse cx="520" cy="76" rx="22" ry="25" fill="#c47b50" />
-        <path d="M497 70c8-2 20-8 25-18 6 10 14 14 21 16 0-22-10-30-23-30s-24 10-23 32z" fill="#3a2015" />
-        <path d="M511 84c4 7 14 7 18 0" fill="none" stroke="#3a2015" strokeWidth="3.5" strokeLinecap="round" />
-        <circle cx="512" cy="74" r="2.8" fill="#3a2015" />
-        <circle cx="529" cy="74" r="2.8" fill="#3a2015" />
-      </g>
-      <circle cx="562" cy="122" r="17" fill="#0c7a4a" stroke="#ffd22e" strokeWidth="5" />
-      <path d="M554 122l6 6 10-11" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
-
-      <clipPath id="stranger">
-        <circle cx="520" cy="340" r="56" />
-      </clipPath>
-      <g clipPath="url(#stranger)">
-        <circle cx="520" cy="340" r="56" fill="#fff" />
-        <path d="M462 410c0-40 18-46 26-56 2-34 14-50 32-50s30 16 32 50c8 10 26 16 26 56z" fill="#6b675a" />
-        <path d="M520 304c18 0 30 16 32 50 8 10 26 16 26 56h-40z" fill="#565246" />
-        <ellipse cx="520" cy="344" rx="21" ry="27" fill="#16130a" />
-        <circle cx="512" cy="342" r="4" fill="#fff" />
-        <circle cx="529" cy="342" r="4" fill="#fff" />
-      </g>
-
-      <clipPath id="guardian">
-        <circle cx="336" cy="214" r="46" />
-      </clipPath>
-      <g clipPath="url(#guardian)">
-        <circle cx="336" cy="214" r="46" fill="#fff" />
-        <path d="M292 270c2-30 20-36 44-36s42 6 44 36z" fill="#1c4fd6" />
-        <path d="M327 218h18v18c-4 6-14 6-18 0z" fill="#d99a74" />
-        <ellipse cx="336" cy="206" rx="18" ry="21" fill="#eeb48f" />
-        <path d="M317 204c-2-20 8-28 20-28s20 8 18 26c-4-6-6-10-8-12-8 4-22 4-26 4-2 2-3 6-4 10z" fill="#8d8878" />
-        <g fill="none" stroke="#16130a" strokeWidth="2.8">
-          <circle cx="328.5" cy="206" r="6" />
-          <circle cx="343.5" cy="206" r="6" />
+    <svg className="stop-art" viewBox={covered ? "0 0 460 336" : "0 72 460 264"} aria-hidden="true">
+      <defs>
+        <linearGradient id="cap-top" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#ff5a45" />
+          <stop offset="1" stopColor="#e02b20" />
+        </linearGradient>
+        <linearGradient id="cap-side" x1="0" y1="0" x2="1" y2="0">
+          <stop stopColor="#c91f18" />
+          <stop offset="1" stopColor="#8f0f10" />
+        </linearGradient>
+        {/* The part of the cap that has sunk into the base is out of sight. */}
+        <clipPath id="above-well">
+          <path d="M0 0h460v242h-58a172 56 0 01-344 0H0z" />
+        </clipPath>
+      </defs>
+      <path
+        d="M20 256c0-41 94-74 210-74s210 33 210 74v6c0 41-94 74-210 74S20 303 20 262z"
+        className="art-base"
+      />
+      <ellipse cx="230" cy="250" rx="210" ry="70" className="art-base-top" />
+      <ellipse cx="230" cy="242" rx="172" ry="56" fill="#22070a" />
+      <g clipPath="url(#above-well)">
+        <g className="cap">
+          <path d="M76 140v84c0 30 68 54 154 54s154-24 154-54v-84z" fill="url(#cap-side)" />
+          <ellipse cx="230" cy="140" rx="154" ry="62" fill="url(#cap-top)" />
+          <path
+            d="M100 128c14-28 66-44 130-44 44 0 84 8 108 22-34-8-70-10-106-8-56 2-100 12-132 30z"
+            fill="#ff9a86"
+          />
+          <text x="230" y="230" textAnchor="middle" transform="scale(1 .7)">
+            STOP
+          </text>
         </g>
       </g>
-
-      <circle className="mover through" r="14" />
-      <circle className="mover held" r="14" />
-
-      <g className="gate">
-        <rect x="318" y="268" width="20" height="92" rx="6" fill="#fff" />
-        <path d="M318 278l20-8v16l-20 8zM318 308l20-8v16l-20 8zM318 338l20-8v16l-20 8z" fill="#d11f1f" />
-        <rect x="318" y="268" width="20" height="92" rx="6" fill="none" stroke="#16130a" strokeWidth="4" />
-      </g>
-
-      <g className="lane-labels">
-        <text x="330" y="66" textAnchor="middle">Someone you trust</text>
-        <text x="392" y="222">Guardian</text>
-        <text x="318" y="400" textAnchor="middle">Someone new</text>
-      </g>
+      {covered && (
+        <g className="lid">
+          <path d="M40 246V120C40 50 125 8 230 8s190 42 190 112v126c0 34-85 62-190 62S40 280 40 246z" />
+          <path d="M72 208V126c0-40 34-68 84-82" />
+        </g>
+      )}
     </svg>
+  );
+}
+
+/** A stop button that really stops something. It stays down while the network confirms. */
+export function StopButton({
+  label,
+  pressed = false,
+  disabled = false,
+  onPress,
+}: {
+  label: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={pressed ? "stopper pressed" : "stopper"}
+      disabled={disabled}
+      onClick={onPress}
+    >
+      <StopArt />
+      <span>{label}</span>
+    </button>
+  );
+}
+
+/** The same payment on the two people's phones. */
+export function Phones() {
+  return (
+    <div className="phones">
+      <figure>
+        <div className="phone" aria-hidden="true">
+          <div className="phone-top">
+            <small>In your vault</small>
+            <strong>1,900 XLM</strong>
+          </div>
+          <div className="phone-body">
+            <b>Waiting to leave</b>
+            <div className="phone-slip">
+              <strong>3,000 XLM</strong>
+              <small>to Bank security team</small>
+              <Track progress={0.4} end={<Avatar name="B" />} />
+              <small>0:41 left to stop it</small>
+            </div>
+          </div>
+        </div>
+        <figcaption>
+          <h3>You see it waiting</h3>
+          <p>A payment to someone new doesn't leave at once. You can change your mind until it does.</p>
+        </figcaption>
+      </figure>
+      <figure>
+        <div className="phone" aria-hidden="true">
+          <div className="phone-top guard-top">
+            <strong>This needs a second look</strong>
+          </div>
+          <div className="phone-body">
+            <div className="phone-slip">
+              <strong>3,000 XLM</strong>
+              <small>to someone new</small>
+            </div>
+            <StopArt />
+          </div>
+        </div>
+        <figcaption>
+          <h3>Your guardian can stop it</h3>
+          <p>They see the same payment on their own phone. One press sends the money back to your vault.</p>
+        </figcaption>
+      </figure>
+    </div>
   );
 }

@@ -1,9 +1,11 @@
 # Second Look
 
-A savings vault on Stellar with a scam brake.
+Savings with a stop button: a vault on Stellar that gives you, and someone you
+trust, time to stop a scam payment.
+
 **[Try it live](https://sarahdoma.github.io/second-look/)**
 
-![The start page: money goes straight to someone you trust, but stops at a gate on its way to someone new](docs/1-start.png)
+![The start page: Savings with a stop button, above a large red button you can press](docs/1-start.png)
 
 Payments to people you already trust leave immediately. A payment to anyone new
 waits, and while it waits you or someone you chose (your guardian) can cancel it.
@@ -17,13 +19,13 @@ Open **https://sarahdoma.github.io/second-look/** and choose **Try a demo
 vault**. That creates free testnet accounts and a vault holding 5,000 test XLM.
 No wallet is needed.
 
-1. Pay **Ada**, a trusted contact. She is paid at once.
+1. Pay **Ada**, a trusted contact. The money arrives at once.
 2. Pay the **"Bank security team"**. The payment waits for a minute instead.
 3. Choose **Open Sam's view** and stop it. The money goes back to the vault.
 
 | The owner's screen | The guardian's screen |
 |---|---|
-| ![A 3,000 XLM payment waiting to leave the vault, with a countdown](docs/2-owner.png) | ![A red page with one large button to stop the payment](docs/3-guardian.png) |
+| ![A 3,000 XLM payment waiting to leave the vault, with a countdown](docs/2-owner.png) | ![The same payment on the guardian's page, beside a large red STOP button](docs/3-guardian.png) |
 
 To use two devices, open the app on the guardian's one first, choose **Become a
 guardian**, and send the invite link to the owner.
