@@ -1,0 +1,13 @@
+# Rust's output directory
+target
+
+# Local settings
+.soroban
+.stellar
+
+# Written by the Soroban test harness
+test_snapshots
+
+# Web app
+node_modules
+dist
