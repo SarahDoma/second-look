@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { formatXlm, parseXlm } from "./amount";
 import {
@@ -9,7 +9,8 @@ import {
   type Pending,
   type Vault,
 } from "./chain";
-import { isAddress, loadNames, saveName } from "./store";
+import { Avatar, Icon } from "./art";
+import { isAddress, loadDemo, loadNames, saveDemo, saveName, type DemoStep } from "./store";
 import { WAITS } from "./Start";
 import {
   Address,
@@ -32,9 +33,18 @@ export function Owner({ account, state }: { account: Keypair; state: VaultState 
   const [names, setNames] = useState(loadNames);
   const [trust, setTrust] = useState<Trust>({});
   const [wallet, setWallet] = useState<bigint>();
+  const [demo, setDemo] = useState(loadDemo);
   const task = useTask(refresh);
   const now = useNow();
   const wait = Number(vault.delay);
+
+  const finishStep = useCallback((step: DemoStep) => {
+    setDemo((done) => {
+      if (!done || done.includes(step)) return done;
+      saveDemo([...done, step]);
+      return [...done, step];
+    });
+  }, []);
 
   // Anything that finished could have changed who is trusted or what's in the wallet.
   const version = `${vault.balance}|${pending.map((p) => p.id).join()}|${task.notice?.hash}`;
@@ -69,10 +79,11 @@ export function Owner({ account, state }: { account: Keypair; state: VaultState 
     const amount = gone.reduce((sum, p) => (p.action.tag === "Pay" ? sum + p.action.values[1] : sum), 0n);
     if (amount > 0n && gained === amount) {
       tell({ text: `A payment was stopped. ${formatXlm(amount)} XLM is back in your vault.` });
+      finishStep("stopped");
     } else {
       tell({ text: "Something that was waiting has been stopped or finished." });
     }
-  }, [vault, pending, tell]);
+  }, [vault, pending, tell, finishStep]);
 
   async function settle(id: bigint, how: "stop" | "finish", done: string) {
     handledHere.current.add(id);
@@ -82,34 +93,56 @@ export function Owner({ account, state }: { account: Keypair; state: VaultState 
       done,
     );
     if (!ok) handledHere.current.delete(id);
+    else if (how === "stop") finishStep("stopped");
   }
 
   const locked = pending.reduce((sum, p) => (p.action.tag === "Pay" ? sum + p.action.values[1] : sum), 0n);
 
   return (
     <>
-      <section className="band field">
-        <p>In your vault</p>
-        <h1 className="balance">
-          {formatXlm(vault.balance)} <small>XLM</small>
-        </h1>
-        <p>
-          {locked > 0n
-            ? `Another ${formatXlm(locked)} XLM is waiting to leave.`
-            : "Nothing is waiting to leave."}
-        </p>
-        {vault.balance === 0n && locked === 0n && (
-          <button onClick={() => document.getElementById("top-up")?.focus()}>Add money</button>
-        )}
+      <section className="band field balance-band">
+        <div>
+          <p>In your vault</p>
+          <h1 className="balance">
+            {formatXlm(vault.balance)} <small>XLM</small>
+          </h1>
+          {locked > 0n && <p>Another {formatXlm(locked)} XLM is waiting to leave.</p>}
+          {vault.balance === 0n && locked === 0n && (
+            <button className="primary" onClick={() => document.getElementById("top-up")?.focus()}>
+              Add money
+            </button>
+          )}
+        </div>
+        <ul className="plain facts">
+          <li>
+            <Icon name="shield" />
+            {vault.guardian ? <span>{names[vault.guardian] ?? "Your guardian"} is looking out for you</span> : <span>No guardian yet</span>}
+          </li>
+          <li>
+            <Icon name="clock" />
+            <span>New payments wait {formatWait(wait)}</span>
+          </li>
+        </ul>
       </section>
       <NoticeBar notice={task.notice} dismiss={task.dismiss} />
-      <div className="band columns">
-        <PayForm {...{ account, vault, names, trust, task, rename }} />
-        <section>
-          <h2>Waiting</h2>
+      {demo && (
+        <DemoGuide
+          done={demo}
+          guardianLink={`#/guard/${owner}`}
+          hide={() => {
+            saveDemo(null);
+            setDemo(null);
+          }}
+        />
+      )}
+      <div className={pending.length > 0 ? "band pair urgent" : "band pair"}>
+        <PayForm {...{ account, vault, names, trust, task, rename, finishStep }} />
+        <section className="waiting-list">
+          <h2>Waiting to leave</h2>
           {pending.length === 0 ? (
             <p className="empty">
-              Payments to new people will appear here for {formatWait(wait)}, so you can change your mind.
+              Nothing right now. Payments to new people stop here for {formatWait(wait)}, so there's time to
+              change your mind.
             </p>
           ) : (
             <ul className="plain">
@@ -159,7 +192,48 @@ type PartProps = {
   rename: (address: string, name: string) => void;
 };
 
-function PayForm({ account, vault, names, trust, task, rename }: PartProps) {
+const DEMO_STEPS: [DemoStep, string][] = [
+  ["trusted", "Pay Ada, a trusted contact. It goes straight through."],
+  ["stranger", "Pay the “Bank security team”. It has to wait."],
+  ["stopped", "Stop that payment, as Sam the guardian would."],
+];
+
+function DemoGuide({ done, guardianLink, hide }: { done: DemoStep[]; guardianLink: string; hide: () => void }) {
+  const next = DEMO_STEPS.find(([step]) => !done.includes(step))?.[0];
+  return (
+    <section className="band guide">
+      <div className="guide-head">
+        <h2>{next ? "Try it in three steps" : "That's Second Look"}</h2>
+        <button className="quiet" onClick={hide}>
+          Hide
+        </button>
+      </div>
+      <ol className="plain">
+        {DEMO_STEPS.map(([step, text], index) => {
+          const finished = done.includes(step);
+          return (
+            <li key={step} className={finished ? "done" : step === next ? "next" : undefined}>
+              <span className="step">{finished ? <Icon name="check" /> : index + 1}</span>
+              <div>
+                <p>
+                  {text}
+                  {finished && <span className="hidden"> Done.</span>}
+                </p>
+                {step === "stopped" && next === "stopped" && (
+                  <a href={guardianLink} target="_blank" rel="noreferrer">
+                    Open Sam's view
+                  </a>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function PayForm({ account, vault, names, trust, task, rename, finishStep }: PartProps & { finishStep: (step: DemoStep) => void }) {
   const owner = account.publicKey();
   const people = Object.keys(names).filter((a) => a !== vault.guardian || trust[a]);
   const [choice, setChoice] = useState(people[0] ?? NEW);
@@ -183,7 +257,12 @@ function PayForm({ account, vault, names, trust, task, rename }: PartProps) {
       "pay",
       () => submit(account, (c) => c.send({ owner, to, amount: stroops })),
       // Go by what the contract did, not by what this screen expected.
-      (id) => (id == null ? `Sent ${formatXlm(stroops)} XLM.` : `This payment will wait ${wait}. You or your guardian can stop it.`),
+      (id) => {
+        finishStep(id == null ? "trusted" : "stranger");
+        return id == null
+          ? `Sent ${formatXlm(stroops)} XLM.`
+          : `This payment will wait ${wait}. You or your guardian can stop it.`;
+      },
     );
     if (!sent) return;
     if (selected === NEW) {
@@ -196,17 +275,30 @@ function PayForm({ account, vault, names, trust, task, rename }: PartProps) {
   }
 
   return (
-    <form onSubmit={pay} noValidate>
+    <form className="card pay" onSubmit={pay} noValidate>
       <h2>Pay someone</h2>
-      <label htmlFor="to">Who</label>
-      <select id="to" value={selected} onChange={(e) => setChoice(e.target.value)}>
-        {people.map((a) => (
-          <option key={a} value={a}>
-            {names[a]}
-          </option>
-        ))}
-        <option value={NEW}>Someone new</option>
-      </select>
+      <fieldset>
+        <legend>Who to</legend>
+        <div className="people">
+          {people.map((a) => (
+            <label key={a} className="person">
+              <input type="radio" name="to" value={a} checked={selected === a} onChange={() => setChoice(a)} />
+              <Avatar name={names[a]} trusted={trust[a]} />
+              <span>
+                {names[a]}
+                {trust[a] && <span className="hidden"> (trusted)</span>}
+              </span>
+            </label>
+          ))}
+          <label className="person">
+            <input type="radio" name="to" value={NEW} checked={selected === NEW} onChange={() => setChoice(NEW)} />
+            <span className="avatar add" aria-hidden="true">
+              <Icon name="plus" />
+            </span>
+            <span>Someone new</span>
+          </label>
+        </div>
+      </fieldset>
       {selected === NEW && (
         <>
           <label htmlFor="address">Their Stellar address</label>
@@ -222,22 +314,35 @@ function PayForm({ account, vault, names, trust, task, rename }: PartProps) {
           <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </>
       )}
-      <label htmlFor="amount">Amount in XLM</label>
-      <input id="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} autoComplete="off" />
-      <p className="hint">
-        {instant
-          ? "They're a trusted contact, so they'll be paid straight away."
-          : trust[to] === false
-            ? `They're not a trusted contact, so this will wait ${wait}.`
-            : `Unless they're a trusted contact, this will wait ${wait}.`}
+      <label htmlFor="amount">How much</label>
+      <div className="amount">
+        <input
+          id="amount"
+          inputMode="decimal"
+          placeholder="0"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          autoComplete="off"
+        />
+        <span>XLM</span>
+      </div>
+      <p className={instant ? "outcome go" : "outcome"}>
+        <Icon name={instant ? "check" : "clock"} />
+        <span>
+          {instant
+            ? "You trust them, so this arrives straight away."
+            : trust[to] === false
+              ? `You haven't trusted them, so this waits ${wait}.`
+              : `Unless you already trust them, this waits ${wait}.`}
+        </span>
       </p>
       {problem && (
         <p className="notice bad" role="alert">
           {problem}
         </p>
       )}
-      <button className="primary" disabled={task.busy !== null}>
-        {task.busy === "pay" ? "Sending to Stellar…" : instant ? "Pay now" : trust[to] === false ? "Pay after the wait" : "Pay"}
+      <button className="primary big" disabled={task.busy !== null}>
+        {task.busy === "pay" ? "Sending to Stellar…" : instant ? "Pay now" : trust[to] === false ? `Pay after ${wait}` : "Pay"}
       </button>
     </form>
   );
@@ -313,9 +418,12 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
           {problem}
         </p>
       )}
-      <div className="row">
+      <div className="cards">
+      <div className="card">
         <div>
-          <h3>Guardian</h3>
+          <h3>
+            <Icon name="shield" /> Guardian
+          </h3>
           <p>{vault.guardian ? <Address value={vault.guardian} names={names} /> : "You don't have a guardian."}</p>
         </div>
         <div>
@@ -350,9 +458,11 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
           </details>
         </div>
       </div>
-      <div className="row">
+      <div className="card">
         <div>
-          <h3>Wait for new payments</h3>
+          <h3>
+            <Icon name="clock" /> Wait for new payments
+          </h3>
           <p>Longer applies straight away. Shorter has to wait {formatWait(wait)} first.</p>
         </div>
         <div>
@@ -381,9 +491,11 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
           </select>
         </div>
       </div>
-      <div className="row">
+      <div className="card">
         <div>
-          <h3>Trusted contacts</h3>
+          <h3>
+            <Icon name="people" /> Trusted contacts
+          </h3>
           <p>They're paid with no wait, so only add people you know.</p>
         </div>
         <div>
@@ -415,9 +527,11 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
           </details>
         </div>
       </div>
-      <div className="row">
+      <div className="card">
         <div>
-          <h3>Add money</h3>
+          <h3>
+            <Icon name="vault" /> Add money
+          </h3>
           <p>{wallet === undefined ? "Checking your wallet…" : `Your wallet has ${formatXlm(wallet)} XLM outside the vault.`}</p>
         </div>
         <form onSubmit={addMoney}>
@@ -425,6 +539,7 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
           <input id="top-up" inputMode="decimal" value={topUp} onChange={(e) => setTopUp(e.target.value)} autoComplete="off" />
           <button disabled={task.busy !== null}>{task.busy === "deposit" ? "Adding…" : "Add to vault"}</button>
         </form>
+      </div>
       </div>
     </section>
   );

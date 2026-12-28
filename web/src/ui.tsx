@@ -8,6 +8,7 @@ import {
   type Receipt,
   type Vault,
 } from "./chain";
+import { Avatar, Icon, Track } from "./art";
 import { short } from "./store";
 
 const POLL_MS = 5_000;
@@ -122,7 +123,8 @@ export function useTask(after?: () => Promise<void>) {
     setBusy(null);
     return !outcome.bad;
   }
-  return { busy, notice, run, tell: setNotice, dismiss: () => setNotice(null) };
+  const dismiss = useCallback(() => setNotice(null), []);
+  return { busy, notice, run, tell: setNotice, dismiss };
 }
 
 export function NoticeBar({ notice, dismiss }: { notice: Notice | null; dismiss: () => void }) {
@@ -156,11 +158,12 @@ export function Address({ value, names }: { value: string; names?: Record<string
   );
 }
 
-export function CopyButton({ text, children }: { text: string; children: ReactNode }) {
+export function CopyButton({ text, primary, children }: { text: string; primary?: boolean; children: ReactNode }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
+      className={primary ? "primary big" : undefined}
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setCopied(true);
@@ -172,25 +175,26 @@ export function CopyButton({ text, children }: { text: string; children: ReactNo
   );
 }
 
-function describe(action: Action, names: Record<string, string>): { title: ReactNode; why: string } {
+type Described = { title: ReactNode; why: string; who?: string };
+
+function describe(action: Action, names: Record<string, string>): Described {
+  const person = (address: string) => <Address value={address} names={names} />;
   switch (action.tag) {
     case "Pay":
       return {
         title: (
           <>
-            Pay {formatXlm(action.values[1])} XLM to <Address value={action.values[0]} names={names} />
+            <strong className="sum">{formatXlm(action.values[1])} XLM</strong> to {person(action.values[0])}
           </>
         ),
-        why: "This address isn't a trusted contact.",
+        why: "They aren't a trusted contact.",
+        who: action.values[0],
       };
     case "Trust":
       return {
-        title: (
-          <>
-            Trust <Address value={action.values[0]} names={names} />
-          </>
-        ),
+        title: <>Trust {person(action.values[0])}</>,
         why: "Once trusted, they can be paid with no wait at all.",
+        who: action.values[0],
       };
     case "SetDelay":
       return {
@@ -200,20 +204,15 @@ function describe(action: Action, names: Record<string, string>): { title: React
     case "SetGuardian": {
       const next = action.values[0];
       return {
-        title: next ? (
-          <>
-            Change the guardian to <Address value={next} names={names} />
-          </>
-        ) : (
-          <>Remove the guardian</>
-        ),
-        why: "The current guardian loses the power to stop payments.",
+        title: next ? <>Change the guardian to {person(next)}</> : <>Remove the guardian</>,
+        why: "The current guardian will lose the power to stop payments.",
+        who: next ?? undefined,
       };
     }
   }
 }
 
-/** One thing that is waiting, with its countdown. */
+/** One thing that is waiting, drawn as something on its way out. */
 export function WaitingItem({
   item,
   now,
@@ -223,23 +222,36 @@ export function WaitingItem({
 }: {
   item: Pending;
   now: number;
-  /** How long this kind of item waits in total, to draw the bar. */
+  /** How long this kind of item waits in total, to place it on the track. */
   wait: number;
   names?: Record<string, string>;
   children: (ready: boolean) => ReactNode;
 }) {
   const left = Math.max(0, Number(item.unlock_at) + LEDGER_LAG - now);
-  const { title, why } = describe(item.action, names);
-  const percent = Math.min(100, (left / (wait + LEDGER_LAG)) * 100);
+  const { title, why, who } = describe(item.action, names);
+  const progress = 1 - Math.min(1, left / (wait + LEDGER_LAG));
+  const end = who ? (
+    <Avatar name={names[who]} />
+  ) : (
+    <span className="stop-end">
+      <Icon name={item.action.tag === "SetDelay" ? "clock" : "shield"} />
+    </span>
+  );
   return (
     <li className="waiting">
       <div className="waiting-head">
         <h3>{title}</h3>
-        <span className="countdown">{left > 0 ? formatCountdown(left) : "Wait over"}</span>
+        <p className="countdown">
+          {left > 0 ? (
+            <>
+              <b>{formatCountdown(left)}</b> left to stop it
+            </>
+          ) : (
+            <b>Wait over</b>
+          )}
+        </p>
       </div>
-      <div className="bar" aria-hidden="true">
-        <span style={{ width: `${percent}%` }} />
-      </div>
+      <Track progress={progress} end={end} />
       <p>{why}</p>
       <div className="actions">{children(left === 0)}</div>
     </li>

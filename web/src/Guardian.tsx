@@ -28,7 +28,7 @@ export function GuardianInvite() {
 
   const link = account && `${location.origin}${location.pathname}#/start/${account.publicKey()}`;
   return (
-    <section className="band field">
+    <section className="band field invite">
       <h1>Look out for someone</h1>
       <p className="lead">
         As a guardian, you can stop a payment while it's waiting. You can never take or move the money.
@@ -39,13 +39,15 @@ export function GuardianInvite() {
             Send this link to the person you're protecting. Once they open their vault, they'll send you a
             link back to watch it.
           </p>
-          <p className="address">{account.publicKey()}</p>
+          <p className="address key">{account.publicKey()}</p>
           <div className="actions">
-            <CopyButton text={link}>Copy invite link</CopyButton>
+            <CopyButton primary text={link}>
+              Copy invite link
+            </CopyButton>
           </div>
         </>
       ) : (
-        <button className="primary" disabled={busy} onClick={create}>
+        <button className="primary big" disabled={busy} onClick={create}>
           {busy ? "Setting up…" : "Become a guardian"}
         </button>
       )}
@@ -65,6 +67,17 @@ export function Guardian({ owner }: { owner: string }) {
   const now = useNow();
   const alerts = useAlerts(pending.map((p) => String(p.id)));
 
+  // An old "Stopped" message next to a new payment would look like it's about
+  // the new one, so clear it when something arrives.
+  const { dismiss } = task;
+  const newest = pending.at(-1)?.id ?? 0n;
+  const highest = useRef(0n);
+  useEffect(() => {
+    if (newest <= highest.current) return;
+    highest.current = newest;
+    dismiss();
+  }, [newest, dismiss]);
+
   if (vault === undefined) {
     return (
       <p className="band" role="status">
@@ -80,15 +93,12 @@ export function Guardian({ owner }: { owner: string }) {
 
   return (
     <>
-      <section className={count > 0 ? "band field alert" : "band field"}>
-        <p>
-          Watching vault <Address value={owner} />, which holds {formatXlm(vault.balance)} XLM
-        </p>
-        <h1>{count === 0 ? "Nothing needs a second look" : count === 1 ? "1 thing needs a second look" : `${count} things need a second look`}</h1>
+      <section className={count > 0 ? "band field guard alert" : "band field guard"}>
+        <h1>{count === 0 ? "All clear" : count === 1 ? "This needs a second look" : `${count} things need a second look`}</h1>
         <p>
           {count === 0
-            ? "This page checks every few seconds while it's open."
-            : "Call them before you decide. Ask who the payment is for, and whether someone is rushing them."}
+            ? "Nothing is waiting. This page checks every few seconds while it's open."
+            : "Call them before you decide. Ask who it's for, and whether someone is rushing them."}
         </p>
         {alerts.canAsk && <button onClick={alerts.ask}>Turn on alerts</button>}
       </section>
@@ -104,7 +114,7 @@ export function Guardian({ owner }: { owner: string }) {
         </p>
       )}
       {count > 0 && (
-        <ul className="band plain narrow">
+        <ul className="band plain guard-list">
           {pending.map((item) => (
             <WaitingItem key={String(item.id)} item={item} now={now} wait={totalWait(item, wait)}>
               {(ready) =>
@@ -137,10 +147,10 @@ export function Guardian({ owner }: { owner: string }) {
           ))}
         </ul>
       )}
-      <section className="band">
+      <section className="band watching">
         <p>
-          New payments wait {formatWait(wait)}. If you think it's fine, do nothing and it can go ahead after
-          the wait.
+          You're watching vault <Address value={owner} />, which holds {formatXlm(vault.balance)} XLM. New
+          payments wait {formatWait(wait)}. If one looks fine, do nothing and it can go ahead after that.
         </p>
       </section>
     </>

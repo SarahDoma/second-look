@@ -28,8 +28,19 @@ export function saveName(address: string, name: string) {
   set("names", JSON.stringify({ ...loadNames(), [address]: name }));
 }
 
+export type DemoStep = "trusted" | "stranger" | "stopped";
+
+/** Steps finished in the demo, or `null` if this isn't a demo vault. */
+export function loadDemo(): DemoStep[] | null {
+  return JSON.parse(get("demo") ?? "null");
+}
+
+export function saveDemo(done: DemoStep[] | null) {
+  set("demo", JSON.stringify(done));
+}
+
 export function clearVault() {
-  for (const key of ["owner", "names"]) localStorage.removeItem(PREFIX + key);
+  for (const key of ["owner", "names", "demo"]) localStorage.removeItem(PREFIX + key);
 }
 
 export const isAddress = (text: string) => StrKey.isValidEd25519PublicKey(text);

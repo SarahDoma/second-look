@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Keypair } from "@stellar/stellar-sdk";
 import { CONTRACT_ID, EXPLORER_URL } from "./chain";
+import { Logo } from "./art";
 import { Guardian, GuardianInvite } from "./Guardian";
 import { Owner } from "./Owner";
 import { Start } from "./Start";
@@ -59,8 +60,10 @@ function App() {
   return (
     <>
       <header className="band top">
-        <a href="#/">Second Look</a>
-        <span>Stellar testnet: no real money</span>
+        <a href="#/">
+          <Logo /> Second Look
+        </a>
+        <span>Test money only</span>
       </header>
       <main>
         {page === "guard" ? (
