@@ -3,7 +3,7 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import { formatXlm, parseXlm } from "./amount";
 import { getWalletBalance, GUARDIAN_NOTICE, isTrusted, submit, type Pending, type Vault } from "./chain";
 import { Avatar, Icon } from "./art";
-import { isAddress, loadDemo, loadNames, saveDemo, saveName, type DemoStep } from "./store";
+import { isAddress, loadAccount, loadDemo, loadNames, saveDemo, saveName, type DemoStep } from "./store";
 import { WAITS } from "./Start";
 import {
   Address,
@@ -20,6 +20,15 @@ const NEW = "new";
 type Task = ReturnType<typeof useTask>;
 type Trust = Record<string, boolean>;
 
+/**
+ * The link a guardian needs, or null if there's nobody to send it to. In the
+ * demo both people live in this browser, so on another phone it could only watch.
+ */
+function linkForGuardian(owner: string, vault: Vault): string | null {
+  if (!vault.guardian || vault.guardian === loadAccount("guardian")?.publicKey()) return null;
+  return `${location.origin}${location.pathname}#/guard/${owner}`;
+}
+
 export function Owner({ account, state }: { account: Keypair; state: VaultState & { vault: Vault } }) {
   const owner = account.publicKey();
   const { vault, pending, refresh } = state;
@@ -28,6 +37,7 @@ export function Owner({ account, state }: { account: Keypair; state: VaultState 
   const [wallet, setWallet] = useState<bigint>();
   const [demo, setDemo] = useState(loadDemo);
   const task = useTask(refresh);
+  const guardLink = linkForGuardian(owner, vault);
   const now = useNow();
   const wait = Number(vault.delay);
 
@@ -104,9 +114,24 @@ export function Owner({ account, state }: { account: Keypair; state: VaultState 
           </h1>
           {locked > 0n && <p>Another {formatXlm(locked)} XLM is waiting to leave.</p>}
           {vault.balance === 0n && locked === 0n && (
-            <button className="primary" onClick={() => document.getElementById("top-up")?.focus()}>
-              Add money
-            </button>
+            <>
+              {guardLink && (
+                <p>Send your guardian their link so they can watch this vault, then add money.</p>
+              )}
+              <div className="actions">
+                {guardLink && (
+                  <CopyButton primary text={guardLink}>
+                    Copy guardian's link
+                  </CopyButton>
+                )}
+                <button
+                  className={guardLink ? undefined : "primary"}
+                  onClick={() => document.getElementById("top-up")?.focus()}
+                >
+                  Add money
+                </button>
+              </div>
+            </>
           )}
         </div>
         <ul className="plain facts">
@@ -415,7 +440,7 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
   const wait = Number(vault.delay);
   const notice = formatWait(wait * GUARDIAN_NOTICE);
   const trusted = Object.keys(names).filter((a) => trust[a]);
-  const guardLink = `${location.origin}${location.pathname}#/guard/${owner}`;
+  const guardLink = linkForGuardian(owner, vault);
 
   async function addMoney(event: FormEvent) {
     event.preventDefault();
@@ -496,11 +521,17 @@ function Settings({ account, vault, names, trust, task, wallet, rename }: PartPr
           <div>
             {vault.guardian && (
               <div className="actions">
-                <CopyButton text={guardLink}>Copy guardian's link</CopyButton>
+                {guardLink && <CopyButton text={guardLink}>Copy guardian's link</CopyButton>}
                 <a className="button" href={`#/guard/${owner}`} target="_blank" rel="noreferrer">
                   Open guardian's view
                 </a>
               </div>
+            )}
+            {vault.guardian && !guardLink && (
+              <p>
+                This guardian lives in this browser, so payments can only be stopped from here. To use another
+                phone, choose “Become a guardian” on it first.
+              </p>
             )}
             <details open={!vault.guardian}>
               <summary>{vault.guardian ? "Change or remove guardian" : "Add a guardian"}</summary>

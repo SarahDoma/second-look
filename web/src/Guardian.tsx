@@ -110,7 +110,9 @@ export function Guardian({ owner }: { owner: string }) {
           <p>
             {count === 0
               ? "Nothing is waiting. This page checks every few seconds while it's open."
-              : "Call them before you decide. Ask who it's for, and whether someone is rushing them."}
+              : isGuardian
+                ? "Call them before you decide. Ask who it's for, and whether someone is rushing them."
+                : "Tell their guardian, or call them yourself and ask who it's for."}
           </p>
           {alerts.canAsk && <button onClick={alerts.ask}>Turn on alerts</button>}
         </div>
@@ -119,11 +121,6 @@ export function Guardian({ owner }: { owner: string }) {
       {offline && (
         <p className="band" role="alert">
           Couldn't reach the Stellar network, so this may be out of date. Trying again…
-        </p>
-      )}
-      {!isGuardian && (
-        <p className="band">
-          This browser can watch but can't stop anything, because it isn't this vault's guardian.
         </p>
       )}
       {count > 0 && (
@@ -135,38 +132,58 @@ export function Guardian({ owner }: { owner: string }) {
                   <p>
                     <b>You can't stop this one.</b> If they didn't mean to do it, they can stop it themselves.
                   </p>
+                ) : !isGuardian ? (
+                  <div className="locked">
+                    <StopArt covered />
+                    <p>Only their guardian can press this.</p>
+                  </div>
                 ) : (
-                  isGuardian && (
-                    <>
-                      <StopButton
-                        label={
-                          task.busy === `stop${item.id}`
-                            ? "Stopping…"
-                            : item.action.tag === "Pay"
-                              ? "Stop this payment"
-                              : "Stop this change"
-                        }
-                        pressed={task.busy === `stop${item.id}`}
-                        disabled={task.busy !== null}
-                        onPress={() =>
-                          task.run(
-                            `stop${item.id}`,
-                            () =>
-                              submit(account, (c) => c.cancel({ caller: account.publicKey(), id: item.id })),
-                            item.action.tag === "Pay"
-                              ? "Stopped. The money is back in their vault."
-                              : "Stopped. Nothing has changed.",
-                          )
-                        }
-                      />
-                      {ready && <p>The wait is over, so this could go through at any moment.</p>}
-                    </>
-                  )
+                  <>
+                    <StopButton
+                      label={
+                        task.busy === `stop${item.id}`
+                          ? "Stopping…"
+                          : item.action.tag === "Pay"
+                            ? "Stop this payment"
+                            : "Stop this change"
+                      }
+                      pressed={task.busy === `stop${item.id}`}
+                      disabled={task.busy !== null}
+                      onPress={() =>
+                        task.run(
+                          `stop${item.id}`,
+                          () =>
+                            submit(account, (c) => c.cancel({ caller: account.publicKey(), id: item.id })),
+                          item.action.tag === "Pay"
+                            ? "Stopped. The money is back in their vault."
+                            : "Stopped. Nothing has changed.",
+                        )
+                      }
+                    />
+                    {ready && <p>The wait is over, so this could go through at any moment.</p>}
+                  </>
                 )
               }
             </WaitingItem>
           ))}
         </ul>
+      )}
+      {!isGuardian && (
+        <section className="band watch-only">
+          <h2>You can only watch from here</h2>
+          <p>
+            Stopping a payment only works in the browser where the guardian signed up. If that's you, open
+            this page there.
+          </p>
+          <p>
+            Trying the demo? Go back to the browser where you started it and choose “Open Sam's view”. To use
+            two phones, become a guardian on this one, then open a new vault on the other with your invite
+            link.
+          </p>
+          <a className="button" href="#/guard">
+            Become a guardian
+          </a>
+        </section>
       )}
       <section className="band watching">
         <p>

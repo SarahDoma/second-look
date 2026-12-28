@@ -86,6 +86,53 @@ export function Start({ invitedBy, onOpened }: { invitedBy: string; onOpened: ()
     </p>
   );
 
+  const form = (
+    <form className="card" onSubmit={open}>
+      <h2>Open your own vault</h2>
+      <label htmlFor="guardian">Your guardian's address</label>
+      <input
+        id="guardian"
+        value={guardian}
+        onChange={(e) => setGuardian(e.target.value)}
+        placeholder="G…"
+        autoComplete="off"
+        spellCheck={false}
+        required
+      />
+      <label htmlFor="delay">How long new payments wait</label>
+      <select id="delay" value={delay} onChange={(e) => setDelay(Number(e.target.value))}>
+        {WAITS.map((s) => (
+          <option key={s} value={s}>
+            {formatWait(s)}
+            {s === 60 ? " (for trying it out)" : ""}
+          </option>
+        ))}
+      </select>
+      {invitedBy && alert}
+      <button className={invitedBy ? "primary big" : undefined} disabled={step !== null}>
+        {invitedBy && step ? `${step}…` : "Open vault"}
+      </button>
+    </form>
+  );
+
+  // Someone following an invite has one thing to do. Offering the demo here
+  // would open a vault with the wrong guardian.
+  if (invitedBy) {
+    return (
+      <section className="band field invited">
+        <div>
+          <h1>Someone wants to look out for you</h1>
+          <p className="lead">
+            Open your vault here and they'll be its guardian. They can stop a payment that looks like a scam,
+            but they can never take your money.
+          </p>
+          <p>It uses free test money, and no wallet is needed.</p>
+        </div>
+        {form}
+      </section>
+    );
+  }
+
   return (
     <>
       <section className="band field hero">
@@ -102,7 +149,7 @@ export function Start({ invitedBy, onOpened }: { invitedBy: string; onOpened: ()
           {step ? `${step}…` : "Try a demo vault"}
         </button>
         <p>Free test money, no wallet needed. Takes under a minute.</p>
-        {!invitedBy && alert}
+        {alert}
         <PressMe />
       </section>
       <section className="band">
@@ -110,33 +157,7 @@ export function Start({ invitedBy, onOpened }: { invitedBy: string; onOpened: ()
         <Phones />
       </section>
       <div className="band pair tinted">
-        <form className="card" onSubmit={open}>
-          <h2>Open your own vault</h2>
-          {invitedBy && <p>Your guardian sent you this link, so their address is already filled in.</p>}
-          <label htmlFor="guardian">Your guardian's address</label>
-          <input
-            id="guardian"
-            value={guardian}
-            onChange={(e) => setGuardian(e.target.value)}
-            placeholder="G…"
-            autoComplete="off"
-            spellCheck={false}
-            required
-          />
-          <label htmlFor="delay">How long new payments wait</label>
-          <select id="delay" value={delay} onChange={(e) => setDelay(Number(e.target.value))}>
-            {WAITS.map((s) => (
-              <option key={s} value={s}>
-                {formatWait(s)}
-                {s === 60 ? " (for trying it out)" : ""}
-              </option>
-            ))}
-          </select>
-          {invitedBy && alert}
-          <button className={invitedBy ? "primary" : undefined} disabled={step !== null}>
-            Open vault
-          </button>
-        </form>
+        {form}
         <section className="card">
           <h2>Look out for someone else</h2>
           <p>

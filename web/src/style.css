@@ -9,6 +9,7 @@
   --card: light-dark(#ffffff, #2a1213);
   --panel: light-dark(#fff1ec, #241011);
   --field: light-dark(#ffd8cc, #471a1c);
+  --rail: light-dark(#fbe6de, #5b2c2e);
   --edge: light-dark(#e9b3a4, #2c0e10);
   --base: light-dark(#3b0f12, #12050a);
   --base-top: light-dark(#5a1c1f, #6e2a2d);
@@ -183,6 +184,18 @@ a {
 .guard > .stop-art {
   max-width: 420px;
   margin-inline: auto;
+}
+.invited {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 24px 64px;
+  align-items: center;
+}
+.invited > .lead,
+.invited > .actions,
+.invited > h1 {
+  grid-column: 1 / -1;
+  margin-block: 0;
 }
 .guard.alert {
   grid-template-columns: minmax(0, 1fr);
@@ -494,7 +507,7 @@ summary {
   font-size: 19px;
 }
 .stop-end {
-  background: var(--panel);
+  background: var(--rail);
 }
 .rail {
   position: relative;
@@ -502,8 +515,8 @@ summary {
   height: 14px;
   margin-inline: 14px;
   border-radius: 7px;
-  background: var(--panel);
-  box-shadow: -14px 0 0 var(--panel), 14px 0 0 var(--panel);
+  background: var(--rail);
+  box-shadow: -14px 0 0 var(--rail), 14px 0 0 var(--rail);
 }
 .coin {
   position: absolute;
@@ -538,6 +551,10 @@ summary {
   grid-area: 1 / 2 / span 3;
   justify-content: center;
   margin: 0;
+}
+.locked {
+  max-width: 300px;
+  text-align: center;
 }
 .watching {
   color: var(--soft);

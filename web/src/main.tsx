@@ -29,10 +29,12 @@ function Home({
   account,
   invitedBy,
   onOpened,
+  onReplace,
 }: {
   account: Keypair;
   invitedBy: string;
   onOpened: () => void;
+  onReplace: () => void;
 }) {
   const state = useVault(account.publicKey());
   const { vault, offline } = state;
@@ -44,6 +46,25 @@ function Home({
     );
   }
   if (vault === null) return <Start invitedBy={invitedBy} onOpened={onOpened} />;
+  if (invitedBy && vault.guardian !== invitedBy) {
+    return (
+      <section className="band field invited">
+        <h1>You already have a vault here</h1>
+        <p className="lead">
+          This link is for opening a new vault with a different guardian. This browser can only hold one
+          vault, so starting a new one leaves the old one behind. You won't be able to get back into it.
+        </p>
+        <div className="actions">
+          <button className="primary" onClick={onReplace}>
+            Start a new vault
+          </button>
+          <a className="button" href="#/">
+            Keep my vault
+          </a>
+        </div>
+      </section>
+    );
+  }
   return (
     <>
       {offline && (
@@ -81,7 +102,16 @@ function App() {
             <GuardianInvite />
           )
         ) : account ? (
-          <Home key={account.publicKey()} account={account} invitedBy={invitedBy} onOpened={opened} />
+          <Home
+            key={account.publicKey()}
+            account={account}
+            invitedBy={invitedBy}
+            onOpened={opened}
+            onReplace={() => {
+              clearVault();
+              setAccount(null);
+            }}
+          />
         ) : (
           <Start invitedBy={invitedBy} onOpened={opened} />
         )}
